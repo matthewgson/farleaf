@@ -61,13 +61,13 @@ const KEYS: &[(&str, &str)] = &[
     ("Ctrl-d  Ctrl-u", "half a screen down / up"),
     ("Space  Ctrl-f  PgDn", "a screen down"),
     ("Ctrl-b  PgUp", "a screen up"),
-    ("l h  J K", "next / previous page"),
+    ("l h  J K", "next / previous page (l h pan when zoomed in)"),
     ("gg  G", "first page / end"),
     ("12G  12gg  :12", "page 12"),
     ("", "View"),
     ("z  Z", "fit page / fit width"),
     ("+  -", "zoom in / out"),
-    ("H L  Left Right", "pan when zoomed wider than the screen"),
+    ("H L  h l  Left Right", "pan when zoomed wider than the screen"),
     ("i", "invert colors"),
     ("", "Search"),
     ("/text Enter", "search (case matters if it has capitals)"),
@@ -107,7 +107,7 @@ const COUNT_NOTE: &str = "A count works before most keys: 5j, 3l, 12G.";
 
 fn usage() -> String {
     let mut s = String::from(
-        "usage: farleaf [-p PAGE[:Y[:X]]] FILE.pdf\n  \
+        "usage: farleaf [-p PAGE[:Y[:X]]] FILE\n  \
          (Y: a height on the page, in points from its top, shown a third of the\n  \
          way down the screen, with the text cursor on the word at X, points from\n  \
          the left; `synctex view` gives them. `:PAGE:Y:X` too.)\n",
@@ -362,9 +362,10 @@ fn run(path: PathBuf, start: Option<Spot>) -> Result<(), String> {
         app.input(i);
     }
     app.say(&format!(
-        "{}: {} pages, {} transport. ? shows the keys",
+        "{}: {} page{}, {} transport. ? shows the keys",
         app.name,
         app.sizes.len(),
+        if app.sizes.len() == 1 { "" } else { "s" },
         transport.name()
     ));
     app.run();
@@ -1293,12 +1294,12 @@ impl App {
             Key::Ctrl('u') => self.scroll(-n1 * rows / 2),
             Key::Ctrl('f') | Key::PageDown | Key::Char(' ') => self.scroll(n1 * rows),
             Key::Ctrl('b') | Key::PageUp | Key::Backspace => self.scroll(-n1 * rows),
-            Key::Char('l') | Key::Char('J') => self.page_step(n1),
-            Key::Char('h') | Key::Char('K') => self.page_step(-n1),
-            Key::Right if self.pannable() => self.pan(n1),
-            Key::Left if self.pannable() => self.pan(-n1),
-            Key::Right => self.page_step(n1),
-            Key::Left => self.page_step(-n1),
+            // Zoomed wider than the screen, l h and the arrows pan (Vim moves
+            // sideways); J K still turn pages.
+            Key::Char('l') | Key::Right if self.pannable() => self.pan(n1),
+            Key::Char('h') | Key::Left if self.pannable() => self.pan(-n1),
+            Key::Char('l') | Key::Char('J') | Key::Right => self.page_step(n1),
+            Key::Char('h') | Key::Char('K') | Key::Left => self.page_step(-n1),
             Key::Char('L') => self.pan(n1),
             Key::Char('H') => self.pan(-n1),
             Key::Char('g') => {

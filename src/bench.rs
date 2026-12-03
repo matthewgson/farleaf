@@ -48,7 +48,7 @@ pub fn run(path: &Path) -> Result<(), String> {
 
     let (bytes, read) = timed(|| std::fs::read(path));
     let bytes = bytes.map_err(|e| e.to_string())?;
-    let (doc, open) = timed(|| mupdf::Doc::open(bytes));
+    let (doc, open) = timed(|| mupdf::Doc::open(bytes, &crate::worker::name(path)));
     let doc = doc?;
     let (sizes, sizes_t) = timed(|| doc.page_sizes());
     let (outline, outline_t) = timed(|| doc.outline(&sizes));

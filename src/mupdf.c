@@ -59,18 +59,23 @@ fz_context *fl_clone_context(fz_context *base) { return fz_clone_context(base); 
 /* Forgets cached decoded images, fonts and such (for timing cold renders). */
 void fl_empty_store(fz_context *ctx) { fz_empty_store(ctx); }
 
-/* Opens a PDF held in memory (not copied: keep `data` alive). On error,
+/* Opens a document held in memory (not copied: keep `data` alive): a PDF,
+ * an image, or a Word, Excel or PowerPoint file, by `magic` (the file's
+ * name: MuPDF goes by its extension, then by its content). Documents that
+ * MuPDF lays out itself (the Office ones) get US Letter pages. On error,
  * NULL, with the reason in `err`. */
-fz_document *fl_open(fz_context *ctx, const unsigned char *data, size_t len, char *err, int errlen) {
+fz_document *fl_open(fz_context *ctx, const unsigned char *data, size_t len, const char *magic, char *err, int errlen) {
 	fz_document *doc = NULL;
 	fz_stream *stm = NULL;
 	fz_var(doc);
 	fz_var(stm);
 	fz_try(ctx) {
 		stm = fz_open_memory(ctx, data, len);
-		doc = fz_open_document_with_stream(ctx, "application/pdf", stm);
+		doc = fz_open_document_with_stream(ctx, magic, stm);
 		if (fz_needs_password(ctx, doc))
 			fz_throw(ctx, FZ_ERROR_ARGUMENT, "password protected");
+		if (fz_is_document_reflowable(ctx, doc))
+			fz_layout_document(ctx, doc, 612, 792, 11);
 	}
 	fz_always(ctx)
 		fz_drop_stream(ctx, stm);

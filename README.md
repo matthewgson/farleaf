@@ -17,6 +17,10 @@ and inside [herdr](https://herdr.dev).
 - Reloads by itself when the file changes, for example after a LaTeX run.
 - SyncTeX both ways: an editor's forward search opens farleaf at the line, and
   Ctrl-click (or `gd`) goes back to the source, in Neovim with VimTeX, say.
+- Also opens images (PNG, JPEG, GIF, TIFF, SVG, ...: figures from R or Python,
+  over SSH too) and, roughly, Word, Excel and PowerPoint files (.docx, .xlsx,
+  .pptx): their text, headings and tables laid out on pages, without the
+  original layout or pictures. The old .doc, .xls and .ppt do not open.
 
 ## Install
 
@@ -50,6 +54,7 @@ farleaf paper.pdf
 farleaf -p 12 paper.pdf      # open at page 12
 farleaf -p 12:340:96 paper.pdf  # ... with the spot 340 pt down, 96 across, a third of the way down
 farleaf docs/demo/demo.pdf   # the paper in the GIF, in a clone of this repo
+farleaf figure.png           # an image; also .jpg .svg .tiff, .docx .xlsx .pptx
 ```
 
 Press `?` for the list of keys. A count works before most keys: `5j`, `3l`, `12G`.
@@ -59,11 +64,11 @@ Press `?` for the list of keys. A count works before most keys: `5j`, `3l`, `12G
 | `j` `k`, `↓` `↑` | scroll |
 | `Ctrl-d` `Ctrl-u` | half a screen down / up |
 | `Space` `Ctrl-f` `PgDn`, `Ctrl-b` `PgUp` | a screen down / up |
-| `l` `h`, `J` `K` | next / previous page |
+| `l` `h`, `J` `K` | next / previous page (`l` `h` pan when zoomed in) |
 | `gg`, `G`, `12G` | first page, end, page 12 |
 | `z`, `Z` | fit page, fit width |
 | `+` `-` | zoom in / out |
-| `H` `L`, `←` `→` | pan when zoomed wider than the screen |
+| `H` `L`, `h` `l`, `←` `→` | pan when zoomed wider than the screen |
 | `i` | invert colors |
 | `/`, `n` `N` | search (smartcase), next / previous match |
 | `Esc` | clear search highlights |

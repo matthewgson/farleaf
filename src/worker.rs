@@ -142,7 +142,7 @@ fn render_loop(path: PathBuf, q: Shared, tx: Sender<Event>, wake: RawFd) {
     let open = || -> Result<Doc, String> {
         crate::mupdf::init()?;
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Doc::open(bytes).map_err(|e| format!("{}: {e}", path.display()))
+        Doc::open(bytes, &name(&path)).map_err(|e| format!("{}: {e}", path.display()))
     };
     let mut doc = match open() {
         Ok(d) => {
@@ -573,4 +573,11 @@ impl Writer {
             let _ = t.join();
         }
     }
+}
+
+/// The file's name, for MuPDF to tell the format by.
+pub fn name(path: &std::path::Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }

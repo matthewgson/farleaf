@@ -1,29 +1,28 @@
 //! Builds MuPDF (from vendor/, see scripts/fetch-mupdf.sh) into static
 //! libraries with its own makefile, and the C shim that farleaf calls
-//! (src/mupdf.c). Only what a PDF viewer needs is compiled: no other document
-//! formats, no JavaScript, no fonts beyond the base 14 and one CJK fallback.
+//! (src/mupdf.c). Only what farleaf reads is compiled: PDF, images (and SVG),
+//! and, roughly, Word, Excel and PowerPoint (.docx .xlsx .pptx, laid out by
+//! MuPDF's HTML engine); no JavaScript, no fonts beyond the base 14 and one
+//! CJK fallback.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const MUPDF_VERSION: &str = "1.28.5";
 
-/// Compiled out: other formats and outputs, scripting, hyphenation, and the
-/// big Noto font collection (PDFs embed their fonts; the base 14 and a CJK
-/// fallback stay).
+/// Compiled out: other formats (XPS, comics, HTML, e-books, text) and outputs,
+/// scripting, hyphenation, and the big Noto font collection (PDFs embed their
+/// fonts; the base 14 and a CJK fallback stay). Images, SVG and Office stay
+/// in; Office brings the HTML engine with it.
 const FEATURES: &[&str] = &[
     "-DFZ_ENABLE_XPS=0",
-    "-DFZ_ENABLE_SVG=0",
     "-DFZ_ENABLE_CBZ=0",
-    "-DFZ_ENABLE_IMG=0",
     "-DFZ_ENABLE_HTML=0",
     "-DFZ_ENABLE_MD=0",
     "-DFZ_ENABLE_FB2=0",
     "-DFZ_ENABLE_MOBI=0",
     "-DFZ_ENABLE_EPUB=0",
-    "-DFZ_ENABLE_OFFICE=0",
     "-DFZ_ENABLE_TXT=0",
-    "-DFZ_ENABLE_HTML_ENGINE=0",
     "-DFZ_ENABLE_OCR_OUTPUT=0",
     "-DFZ_ENABLE_DOCX_OUTPUT=0",
     "-DFZ_ENABLE_ODT_OUTPUT=0",
@@ -50,7 +49,15 @@ fn main() {
             src.display()
         );
     }
-    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo")).join("mupdf");
+    // One build directory per set of features: make does not see changed
+    // flags, and would keep objects built without (or with) a format.
+    let features = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        FEATURES.hash(&mut h);
+        h.finish() as u32
+    };
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("set by cargo")).join(format!("mupdf-{features:08x}"));
     std::fs::create_dir_all(&out_dir).expect("creating the MuPDF build directory");
     // make cannot handle spaces in paths, which a checkout's path may have:
     // build through a link that has none.

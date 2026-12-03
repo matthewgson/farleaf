@@ -30,7 +30,14 @@ type TextFn = extern "C" fn(*mut c_void, c_int, c_int, f32, f32, f32, f32);
 extern "C" {
     fn fl_new_context() -> *mut Ctx;
     fn fl_clone_context(base: *mut Ctx) -> *mut Ctx;
-    fn fl_open(ctx: *mut Ctx, data: *const u8, len: usize, err: *mut c_char, errlen: c_int) -> *mut FzDoc;
+    fn fl_open(
+        ctx: *mut Ctx,
+        data: *const u8,
+        len: usize,
+        magic: *const c_char,
+        err: *mut c_char,
+        errlen: c_int,
+    ) -> *mut FzDoc;
     fn fl_drop_document(ctx: *mut Ctx, doc: *mut FzDoc);
     fn fl_count_pages(ctx: *mut Ctx, doc: *mut FzDoc) -> c_int;
     fn fl_page_size(ctx: *mut Ctx, doc: *mut FzDoc, i: c_int, w: *mut f32, h: *mut f32) -> c_int;
@@ -135,13 +142,25 @@ pub struct Entry {
 }
 
 impl Doc {
-    pub fn open(bytes: Vec<u8>) -> Result<Doc, String> {
+    /// Opens `bytes`, the contents of the file `name` (MuPDF picks the
+    /// format by its extension, then by its content).
+    pub fn open(bytes: Vec<u8>, name: &str) -> Result<Doc, String> {
         let mut err = [0 as c_char; 256];
-        let h = unsafe { fl_open(ctx(), bytes.as_ptr(), bytes.len(), err.as_mut_ptr(), err.len() as c_int) };
+        let magic = std::ffi::CString::new(name.replace('\0', "")).unwrap_or_default();
+        let h = unsafe {
+            fl_open(
+                ctx(),
+                bytes.as_ptr(),
+                bytes.len(),
+                magic.as_ptr(),
+                err.as_mut_ptr(),
+                err.len() as c_int,
+            )
+        };
         if h.is_null() {
             let why = unsafe { CStr::from_ptr(err.as_ptr()) }.to_string_lossy().into_owned();
             return Err(if why.is_empty() {
-                "not a PDF, or damaged".into()
+                "not a document farleaf can open (PDF, image, Word, Excel, PowerPoint), or damaged".into()
             } else {
                 why
             });
@@ -185,6 +204,9 @@ impl Doc {
             let out = unsafe { &mut *(user as *mut Vec<(String, u32, Option<usize>, f32)>) };
             let title = unsafe { CStr::from_ptr(title) }.to_string_lossy();
             let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+            if title.is_empty() {
+                return; // an empty heading (Word documents have them)
+            }
             out.push((title, depth.max(0) as u32, usize::try_from(page).ok(), y));
         }
         let mut raw: Vec<(String, u32, Option<usize>, f32)> = Vec::new();
